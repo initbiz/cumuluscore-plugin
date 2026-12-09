@@ -144,75 +144,9 @@ class ClusterKey
     }
 
     /**
-     * Config of the cumulus disk: from the plugin config, with the root detected when it's not set
-     */
-    public static function diskConfig(): array
-    {
-        $disk = Config::get('initbiz.cumuluscore::encryption.disk', []);
-
-        if (($disk['driver'] ?? 'local') === 'local' && empty($disk['root'])) {
-            return self::detectDiskConfig();
-        }
-
-        return $disk;
-    }
-
-    /**
-     * Finds the disk with existing keys. Before 3.24 keys were kept on the default disk, so they
-     * can be in: 1. the default disk's root, 2. storage/app/private (October 4), 3. storage/app (October 3).
-     *
-     * A new key must never be generated next to existing ones, or old data couldn't be decrypted:
-     * keys in more than one directory, or an unreadable one, stop the app until CUMULUS_KEYS_ROOT is set.
-     * No keys (fresh install) or a non-local default disk (e.g. s3): the default disk is used.
-     */
-    protected static function detectDiskConfig(): array
-    {
-        $default = Config::get('filesystems.disks.' . Config::get('filesystems.default'), []);
-
-        if (($default['driver'] ?? null) !== 'local') {
-            return $default;
-        }
-
-        $roots = array_unique([
-            rtrim($default['root'], '/'),
-            storage_path('app/private'),
-            storage_path('app'),
-        ]);
-
-        $withKeys = array_values(array_filter($roots, fn ($root) => self::hasKeys($root)));
-
-        if (count($withKeys) > 1) {
-            throw new \RuntimeException(
-                'Cluster keys found in more than one directory: ' . implode(', ', $withKeys)
-                . '. Move them to one directory and set it in CUMULUS_KEYS_ROOT.'
-            );
-        }
-
-        // Only the root of the default disk: its other options, such as serve, could expose the keys over HTTP
-        return ['driver' => 'local', 'root' => $withKeys[0] ?? $default['root']];
-    }
-
-    protected static function hasKeys(string $root): bool
-    {
-        $keysDir = $root . '/' . self::keysDirName();
-
-        if (is_dir($keysDir) && !is_readable($keysDir)) {
-            throw new \RuntimeException('Cluster keys directory ' . $keysDir . ' cannot be read. Set CUMULUS_KEYS_ROOT.');
-        }
-
-        // Hidden files, such as .gitignore, are not keys
-        if (!empty(glob($keysDir . '/*'))) {
-            return true;
-        }
-
-        // Keys of old versions, not yet extracted to the keys directory
-        return is_file($root . '/' . Config::get('initbiz.cumuluscore::encryption.keys_file_path'));
-    }
-
-    /**
      * Name of the keys directory, relative to the disk root
      */
-    protected static function keysDirName(): string
+    public static function keysDirName(): string
     {
         $keysDir = Config::get('initbiz.cumuluscore::encryption.keys_dir');
 

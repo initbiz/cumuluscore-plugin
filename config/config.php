@@ -21,17 +21,14 @@ return [
         |--------------------------------------------------------------------------
         |
         | Disk with keys_dir, registered as filesystems.disks.cumulus, unless the
-        | project defines that disk in config/filesystems.php itself.
-        |
-        | A local disk without root keeps keys where they already are, for backward
-        | compatibility (see ClusterKey::detectDiskConfig). Other drivers (e.g. s3)
-        | take their options from here: override this file in the project's
-        | config/initbiz/cumuluscore/config.php.
+        | project defines that disk in config/filesystems.php itself. It's the same
+        | on October 3 and 4. Other drivers (e.g. s3) take their options from here:
+        | override this file in the project's config/initbiz/cumuluscore/config.php.
         |
         */
         'disk' => [
             'driver' => env('CUMULUS_KEYS_DRIVER', 'local'),
-            'root' => env('CUMULUS_KEYS_ROOT'),
+            'root' => env('CUMULUS_KEYS_ROOT', storage_path('app/private')),
         ],
 
         /*

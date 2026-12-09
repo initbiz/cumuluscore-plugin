@@ -9,7 +9,6 @@ use Config;
 use Backend;
 use System\Classes\PluginBase;
 use Initbiz\CumulusCore\Classes\Helpers;
-use Initbiz\CumulusCore\Classes\ClusterKey;
 
 class Plugin extends PluginBase
 {
@@ -40,10 +39,9 @@ class Plugin extends PluginBase
 
     public function register()
     {
-        // Cluster keys have their own disk, configured in the plugin config (see ClusterKey::diskConfig).
-        // It's left out of the cached config, so the root is detected on the server, not where the cache was built
-        if (!Config::has('filesystems.disks.cumulus') && !$this->app->runningConsoleCommand('config:cache', 'optimize')) {
-            Config::set('filesystems.disks.cumulus', ClusterKey::diskConfig());
+        // Cluster keys have their own disk, configured in the plugin config
+        if (!Config::has('filesystems.disks.cumulus')) {
+            Config::set('filesystems.disks.cumulus', Config::get('initbiz.cumuluscore::encryption.disk'));
         }
 
         $this->registerConsoleCommand(
