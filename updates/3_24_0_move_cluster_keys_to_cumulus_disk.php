@@ -19,85 +19,65 @@ class MoveClusterKeysToCumulusDisk extends Migration
 {
     public function up()
     {
-        // Tests keep keys on the faked local disk, real keys of the installation must stay untouched
-        if (App::runningUnitTests()) {
-            return;
+        // Tests keep keys on the faked local disk, keys of the installation must stay untouched
+        if (!App::runningUnitTests()) {
+            $this->moveKeys($this->oldDisks(), Storage::disk('cumulus'));
         }
-
-        $this->moveKeys($this->oldDisks(), Storage::disk('cumulus'));
     }
 
     public function down()
     {
-        // Keys stay on the cumulus disk, the configured place for them
     }
 
     /**
-     * Copies all keys first and deletes the old ones only when every key is on the new disk.
-     * A key that's different on two disks stops the migration: one of them would be lost.
-     *
-     * @param Filesystem[] $sources
+     * Copies keys of all disks and deletes the old ones only when all are copied.
+     * A key that differs between disks stops the migration, as one of them would be lost.
      */
-    public function moveKeys(array $sources, Filesystem $target): void
+    public function moveKeys(array $disks, Filesystem $target): void
     {
         $keys = [];
-        foreach ($sources as $source) {
-            foreach ($this->keyPaths($source) as $path) {
-                $content = $source->get($path);
-                $other = $keys[$path] ?? ($target->exists($path) ? $target->get($path) : null);
-
-                if ($other !== null && $other !== $content) {
-                    throw new \RuntimeException('Cluster key ' . $path . ' differs between directories, move keys manually');
+        foreach ($disks as $disk) {
+            foreach ($this->keyPaths($disk) as $path) {
+                $key = $disk->get($path);
+                if (($keys[$path] ?? $target->get($path) ?? $key) !== $key) {
+                    throw new \RuntimeException("Cluster key $path differs between disks, move keys manually");
                 }
-
-                $keys[$path] = $content;
+                $keys[$path] = $key;
             }
         }
 
-        if (empty($keys)) {
-            return;
-        }
-
-        $keysDir = ClusterKey::keysDirName();
-        $this->makeDirectory($target, $keysDir);
-
-        foreach ($keys as $path => $content) {
-            $target->put($path, $content);
-            if ($target->get($path) !== $content) {
-                throw new \RuntimeException('Cluster key ' . $path . ' could not be copied, old keys are left untouched');
+        foreach ($keys as $path => $key) {
+            if (!$target->put($path, $key)) {
+                throw new \RuntimeException("Cluster key $path couldn't be copied, old keys are left untouched");
             }
-            $this->chmod($target, $path, 0600);
+            @chmod($target->path($path), 0600);
         }
+        @chmod($target->path(ClusterKey::keysDirName()), 0700);
 
-        foreach ($sources as $source) {
-            $source->delete($this->keyPaths($source));
-            if (empty($source->allFiles($keysDir))) {
-                $source->deleteDirectory($keysDir);
-            }
+        foreach ($disks as $disk) {
+            $disk->deleteDirectory(ClusterKey::keysDirName());
+            $disk->delete(Config::get('initbiz.cumuluscore::encryption.keys_file_path'));
         }
     }
 
     /**
-     * Disks where older versions could keep keys, without the cumulus disk itself
-     *
-     * @return Filesystem[]
+     * Disks where older versions could keep keys, without the cumulus disk
      */
     protected function oldDisks(): array
     {
-        $default = Config::get('filesystems.disks.' . Config::get('filesystems.default'), []);
-        $target = Config::get('filesystems.disks.cumulus');
-
+        $default = Config::get('filesystems.disks.' . Config::get('filesystems.default'));
+        $roots = [storage_path('app'), storage_path('app/private')];
         $disks = [];
-        // A default disk other than local is the cumulus disk itself when the project configured it so
-        if (($default['driver'] ?? null) !== 'local' && $default != $target) {
+
+        if ($default['driver'] === 'local') {
+            $roots[] = $default['root'];
+        } elseif ($default != Config::get('filesystems.disks.cumulus')) {
             $disks[] = Storage::disk();
         }
 
-        $roots = [$default['root'] ?? null, storage_path('app/private'), storage_path('app')];
-        $targetRoot = ($target['driver'] ?? null) === 'local' ? realpath($target['root']) : null;
-
-        foreach (array_unique(array_filter(array_map(fn ($root) => $root ? realpath($root) : false, $roots))) as $root) {
-            if ($root !== $targetRoot) {
+        $target = realpath(Storage::disk('cumulus')->path(''));
+        foreach (array_unique(array_filter(array_map('realpath', $roots))) as $root) {
+            if ($root !== $target) {
                 $disks[] = Storage::build(['driver' => 'local', 'root' => $root]);
             }
         }
@@ -106,34 +86,13 @@ class MoveClusterKeysToCumulusDisk extends Migration
     }
 
     /**
-     * Files in the keys directory and the keys file of versions before the directory
+     * Files in the keys directory and the keys file of versions before it
      */
     protected function keyPaths(Filesystem $disk): array
     {
+        $keysFile = Config::get('initbiz.cumuluscore::encryption.keys_file_path');
         $paths = $disk->files(ClusterKey::keysDirName());
 
-        $keysFile = Config::get('initbiz.cumuluscore::encryption.keys_file_path');
-        if ($disk->exists($keysFile)) {
-            $paths[] = $keysFile;
-        }
-
-        return array_values(array_unique($paths));
-    }
-
-    protected function makeDirectory(Filesystem $disk, string $dir): void
-    {
-        if (!$disk->exists($dir)) {
-            $disk->makeDirectory($dir);
-            $this->chmod($disk, $dir, 0700);
-        }
-    }
-
-    protected function chmod(Filesystem $disk, string $path, int $permissions): void
-    {
-        try {
-            @chmod($disk->path($path), $permissions);
-        } catch (\Throwable $th) {
-            // Disks other than local have no file permissions
-        }
+        return array_unique($disk->exists($keysFile) ? [...$paths, $keysFile] : $paths);
     }
 }
