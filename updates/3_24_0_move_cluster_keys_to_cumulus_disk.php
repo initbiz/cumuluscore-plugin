@@ -21,7 +21,7 @@ class MoveClusterKeysToCumulusDisk extends Migration
 {
     public function up()
     {
-        // In tests the keys disk is the faked local disk, real keys must stay where they are
+        // Tests must not move real keys of the installation
         if (!App::runningUnitTests()) {
             $this->moveKeys($this->oldDisks());
         }

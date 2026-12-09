@@ -134,13 +134,11 @@ class ClusterKey
     }
 
     /**
-     * The disk with cluster keys, registered by the plugin from its config.
-     * Tests keep keys on the local disk, because test cases of projects and plugins fake only
-     * that disk to start every test without keys.
+     * The disk with cluster keys, registered by the plugin from its config
      */
     public static function disk(): Filesystem
     {
-        return Storage::disk(App::runningUnitTests() ? 'local' : Config::get('initbiz.cumuluscore::encryption.disk_name'));
+        return Storage::disk(Config::get('initbiz.cumuluscore::encryption.disk_name'));
     }
 
     /**

@@ -86,20 +86,16 @@ class ClusterKeyTest extends CumulusTestCase
         $this->assertEquals($key, ClusterKey::get('cluster-slug'));
     }
 
-    public function testCumulusDiskIsUsedOutsideTests()
+    public function testDiskIsTakenFromConfig()
     {
-        $this->app['env'] = 'production';
+        Config::set('initbiz.cumuluscore::encryption.disk_name', 'uploads');
 
-        try {
-            $this->assertSame(Storage::disk(Config::get('initbiz.cumuluscore::encryption.disk_name')), ClusterKey::disk());
-        } finally {
-            $this->app['env'] = 'testing';
-        }
+        $this->assertSame(Storage::disk('uploads'), ClusterKey::disk());
     }
 
     public function testFakingLocalDiskRemovesKeysOfPreviousTests()
     {
-        // Test cases of projects and plugins fake only the local disk, so slugs repeated in tests must not collide
+        // phpunit.xml sets CUMULUS_KEYS_DISK=local, as test cases of projects and plugins fake only that disk
         ClusterKey::put('cluster-slug');
 
         Storage::fake('local');

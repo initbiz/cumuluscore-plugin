@@ -26,7 +26,7 @@ return [
         | here: override this file in the project's config/initbiz/cumuluscore/config.php.
         |
         */
-        'disk_name' => 'cumulusclusterkeys',
+        'disk_name' => env('CUMULUS_KEYS_DISK', 'cumulusclusterkeys'),
 
         'disk' => [
             'driver' => env('CUMULUS_KEYS_DRIVER', 'local'),
