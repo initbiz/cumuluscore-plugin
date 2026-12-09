@@ -17,12 +17,12 @@ class CleanClusterKeysFile extends Command
     public function handle()
     {
         $keysFilePath = Config::get('initbiz.cumuluscore::encryption.keys_file_path');
-        $content = Storage::get($keysFilePath);
+        $content = Storage::disk('cumulus')->get($keysFilePath);
 
         $newContent = $this->cleanContent($content);
 
         $cleanKeysFilePath = $keysFilePath . '-cleaned';
-        Storage::put($cleanKeysFilePath, $newContent);
+        Storage::disk('cumulus')->put($cleanKeysFilePath, $newContent);
     }
 
     public function cleanContent($content): string

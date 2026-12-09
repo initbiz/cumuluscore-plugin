@@ -11,6 +11,7 @@ use Redirect;
 use RainLab\User\Models\User;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Auth\Events\Logout;
+use System\Classes\VersionManager;
 use RainLab\User\Controllers\Users;
 use RainLab\User\Components\Account;
 use Backend\Classes\NavigationManager;
@@ -62,7 +63,9 @@ class RainlabUserHandler
     {
         User::extend(function ($model) {
             $model->addDynamicMethod('scopeActivated', function ($query) {
-                if (\Schema::hasColumn('users', 'is_activated')) {
+                // RainLab.User 3 keeps the is_activated column of upgraded projects, but doesn't fill it anymore
+                $version = VersionManager::instance()->getLatestVersion('RainLab.User');
+                if ($version && version_compare($version, '3.0.0', '<')) {
                     return $query->where('is_activated', true);
                 }
                 return $query->whereNotNull('activated_at');

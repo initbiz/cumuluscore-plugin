@@ -18,13 +18,13 @@ class ClusterKeyTest extends CumulusTestCase
         $key = '3cc99ba0f00ab45b1526bc4c469495d6db07772659f964aa2c86c858a98932fe';
         ClusterKey::put('cluster-slug', $key);
 
-        $content = Storage::get(ClusterKey::keysPath('cluster-slug'));
+        $content = Storage::disk('cumulus')->get(ClusterKey::keysPath('cluster-slug'));
         $this->assertEquals($content, $key);
 
         $key = '3cc99ba0f00ab45b1526bc4c469495d6db07772659f964aa2c86c858a98932fe';
         ClusterKey::put('cluster-slug-1', $key);
 
-        $content = Storage::get(ClusterKey::keysPath('cluster-slug-1'));
+        $content = Storage::disk('cumulus')->get(ClusterKey::keysPath('cluster-slug-1'));
         $this->assertEquals($content, $key);
 
         $this->expectException(CannotOverwriteKeyException::class);
@@ -84,6 +84,25 @@ class ClusterKeyTest extends CumulusTestCase
         ClusterKey::restore('cluster-slug', $timestamp);
 
         $this->assertEquals($key, ClusterKey::get('cluster-slug'));
+    }
+
+    public function testKeysAreNotStoredOnLocalDisk()
+    {
+        $key = '3cc99ba0f00ab45b1526bc4c469495d6db07772659f964aa2c86c858a98932fe';
+        ClusterKey::put('cluster-slug', $key);
+
+        $keyPath = ClusterKey::keysPath('cluster-slug');
+        $this->assertTrue(Storage::disk('cumulus')->exists($keyPath));
+        $this->assertFalse(Storage::disk('local')->exists($keyPath));
+    }
+
+    public function testKeyIsReadableOnlyByOwner()
+    {
+        $key = '3cc99ba0f00ab45b1526bc4c469495d6db07772659f964aa2c86c858a98932fe';
+        ClusterKey::put('cluster-slug', $key);
+
+        $keyPath = Storage::disk('cumulus')->path(ClusterKey::keysPath('cluster-slug'));
+        $this->assertEquals('0600', substr(sprintf('%o', fileperms($keyPath)), -4));
     }
 
     public function testKeysPath()

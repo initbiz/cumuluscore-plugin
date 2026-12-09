@@ -39,10 +39,10 @@ class ClusterKey
         }
 
         $keyPath = self::keysPath($clusterSlug);
-        Storage::put($keyPath, $key);
+        Storage::disk('cumulus')->put($keyPath, $key);
 
         try {
-            $chmodSucceeded = chmod($keyPath, 0600);
+            $chmodSucceeded = chmod(Storage::disk('cumulus')->path($keyPath), 0600);
             if (!$chmodSucceeded) {
                 throw new \Exception("Chmod returned false - it didn't work");
             }
@@ -60,7 +60,7 @@ class ClusterKey
     public static function get(string $clusterSlug)
     {
         $keyPath = self::keysPath($clusterSlug);
-        return Storage::get($keyPath);
+        return Storage::disk('cumulus')->get($keyPath);
     }
 
     /**
@@ -82,7 +82,7 @@ class ClusterKey
         }
 
         $withTimestamp = $clusterSlug . '-deleted-at-' . $timestamp->format('Y-m-d-H-i');
-        Storage::move(self::keysPath($clusterSlug), self::keysPath($withTimestamp));
+        Storage::disk('cumulus')->move(self::keysPath($clusterSlug), self::keysPath($withTimestamp));
     }
 
     /**
@@ -106,7 +106,7 @@ class ClusterKey
             throw new CannotRestoreKeyException("Key name already taken when restoring key: " . $withTimestamp);
         }
 
-        Storage::move(self::keysPath($withTimestamp), self::keysPath($clusterSlug));
+        Storage::disk('cumulus')->move(self::keysPath($withTimestamp), self::keysPath($clusterSlug));
     }
 
     /**
@@ -118,7 +118,7 @@ class ClusterKey
     public static function delete(string $clusterSlug)
     {
         $keyPath = self::keysPath($clusterSlug);
-        return Storage::delete($keyPath);
+        return Storage::disk('cumulus')->delete($keyPath);
     }
 
     /**
@@ -160,10 +160,10 @@ class ClusterKey
         // ensure that the directory is only readable and writable by the user who
         // runs the command - probably the webserver user
 
-        if (!Storage::exists($keysDir)) {
-            Storage::makeDirectory($keysDir);
+        if (!Storage::disk('cumulus')->exists($keysDir)) {
+            Storage::disk('cumulus')->makeDirectory($keysDir);
             try {
-                $chmodSucceeded = chmod($keysDir, 0700);
+                $chmodSucceeded = chmod(Storage::disk('cumulus')->path($keysDir), 0700);
                 if (!$chmodSucceeded) {
                     throw new \Exception("Chmod returned false - it didn't work");
                 }

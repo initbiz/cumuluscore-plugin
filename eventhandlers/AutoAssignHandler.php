@@ -155,8 +155,9 @@ class AutoAssignHandler
                 }
 
                 $group = UserGroup::where('code', AutoAssignSettings::get('group_to_auto_assign_user'))->first();
+                // RainLab.User 3 already puts users in their primary group, which can be this one
                 if ($group) {
-                    $user->groups()->add($group);
+                    $user->groups()->syncWithoutDetaching([$group->id]);
                 }
             } catch (\Throwable $e) {
                 // Roll back the transaction started in beforeRegister, rethrowing keeps the exception in logs

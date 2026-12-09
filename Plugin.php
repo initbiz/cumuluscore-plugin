@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Initbiz\CumulusCore;
 
 use Event;
+use Config;
 use Backend;
 use System\Classes\PluginBase;
 use Initbiz\CumulusCore\Classes\Helpers;
@@ -38,6 +39,15 @@ class Plugin extends PluginBase
 
     public function register()
     {
+        // Cluster keys get their own disk, so they don't move with the local disk:
+        // October 4 moved its root from storage/app to storage/app/private
+        if (!Config::has('filesystems.disks.cumulus')) {
+            Config::set('filesystems.disks.cumulus', [
+                'driver' => 'local',
+                'root' => storage_path('app'),
+            ]);
+        }
+
         $this->registerConsoleCommand(
             'cumulus:clean-keys-file',
             \Initbiz\CumulusCore\Console\CleanClusterKeysFile::class

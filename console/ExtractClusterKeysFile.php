@@ -19,7 +19,7 @@ class ExtractClusterKeysFile extends Command
     {
         $keysFile = Config::get('initbiz.cumuluscore::encryption.keys_file_path');
 
-        $content = Storage::get($keysFile);
+        $content = Storage::disk('cumulus')->get($keysFile);
 
         if (empty($content)) {
             return;

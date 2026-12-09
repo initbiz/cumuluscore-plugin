@@ -23,12 +23,12 @@ class ExtractClusterKeysFileTest extends CumulusTestCase
         $content = "cluster-slug=$key1\n";
         $content .= "cluster-deleted-at-2024-12-21-12-12=$key2\n";
         $content .= "cluster-slug-1=$key3\n";
-        Storage::put($filename, $content);
+        Storage::disk('cumulus')->put($filename, $content);
 
         $command = new ExtractClusterKeysFile();
         $command->handle();
 
-        $this->assertEquals(3, count(Storage::allFiles('keys.testing')));
-        $this->assertEquals($key1, Storage::get('keys.testing/cluster-slug'));
+        $this->assertEquals(3, count(Storage::disk('cumulus')->allFiles('keys.testing')));
+        $this->assertEquals($key1, Storage::disk('cumulus')->get('keys.testing/cluster-slug'));
     }
 }
