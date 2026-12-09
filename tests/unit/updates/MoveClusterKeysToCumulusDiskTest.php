@@ -6,8 +6,8 @@ namespace Initbiz\CumulusCore\Tests\Unit\Updates;
 
 use File;
 use Storage;
-use Illuminate\Contracts\Filesystem\Filesystem;
 use Initbiz\CumulusCore\Classes\ClusterKey;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Initbiz\CumulusCore\Tests\Classes\CumulusTestCase;
 use Initbiz\CumulusCore\Updates\MoveClusterKeysToCumulusDisk;
 

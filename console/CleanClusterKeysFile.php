@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Initbiz\CumulusCore\Console;
 
 use Config;
-use Initbiz\CumulusCore\Classes\ClusterKey;
 use Illuminate\Console\Command;
 use Initbiz\CumulusCore\Models\Cluster;
+use Initbiz\CumulusCore\Classes\ClusterKey;
 
 class CleanClusterKeysFile extends Command
 {

@@ -7,9 +7,9 @@ namespace Initbiz\CumulusCore\Updates;
 use App;
 use Config;
 use Storage;
-use Illuminate\Contracts\Filesystem\Filesystem;
 use Initbiz\CumulusCore\Classes\ClusterKey;
 use October\Rain\Database\Updates\Migration;
+use Illuminate\Contracts\Filesystem\Filesystem;
 
 /**
  * Moves cluster keys to their own disk (encryption.disk_name in the plugin config).
@@ -102,7 +102,7 @@ class MoveClusterKeysToCumulusDisk extends Migration
 
         if ($default['driver'] === 'local') {
             $roots[] = $default['root'];
-        } elseif ($default != $keysDisk) {
+        } elseif ($default !== $keysDisk) {
             $disks[] = Storage::disk();
         }
 
