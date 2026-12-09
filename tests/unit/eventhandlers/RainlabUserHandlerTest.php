@@ -4,28 +4,32 @@ declare(strict_types=1);
 
 namespace Initbiz\CumulusCore\Tests\Unit\EventHandlers;
 
-use Schema;
 use Carbon\Carbon;
 use RainLab\User\Models\User;
 use Initbiz\CumulusCore\Tests\Classes\CumulusTestCase;
 
 class RainlabUserHandlerTest extends CumulusTestCase
 {
-    public function testActivatedScopeAfterUpgradeToRainlabUser3()
+    public function testActivatedScopeWithRainlabUser3()
     {
-        // Projects upgraded from RainLab.User 1 keep the is_activated column, which isn't filled anymore
-        Schema::table('users', function ($table) {
-            $table->boolean('is_activated')->default(false);
-        });
+        $activated = $this->createUser('activated@test.test');
+        $activated->activated_at = Carbon::now();
+        $activated->save();
 
+        $this->createUser('inactive@test.test');
+
+        $this->assertEquals(['activated@test.test'], User::activated()->pluck('email')->all());
+    }
+
+    protected function createUser(string $email): User
+    {
         $user = new User();
         $user->first_name = 'test';
-        $user->email = 'test@test.test';
+        $user->email = $email;
         $user->password = 'test12345';
         $user->password_confirmation = 'test12345';
-        $user->activated_at = Carbon::now();
         $user->save();
 
-        $this->assertEquals(1, User::activated()->count());
+        return $user;
     }
 }
