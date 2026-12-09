@@ -158,23 +158,12 @@ class ClusterKey
     }
 
     /**
-     * Finds the disk on which keys already are, for backward compatibility.
+     * Finds the disk with existing keys. Before 3.24 keys were kept on the default disk, so they
+     * can be in: 1. the default disk's root, 2. storage/app/private (October 4), 3. storage/app (October 3).
      *
-     * Versions before 3.24 kept keys on the default disk (Storage::put), so where they are depends
-     * on the October version the project ran when the keys were created:
-     *
-     * 1. the default disk - the place older versions of this plugin used on this installation,
-     *    e.g. storage/app/private on October 4 with its default config;
-     * 2. storage/app/private - the root of the local disk in the default config of October 4,
-     *    checked even if the project's config differs;
-     * 3. storage/app - the root of the local disk on October 3. A project upgraded to October 4
-     *    with the new config has its local disk in storage/app/private, but its keys stay here.
-     *
-     * A new key must never be generated next to the existing ones in another directory, because
-     * data encrypted with the old key couldn't be read anymore. So keys in more than one directory
-     * stop the application until the project sets CUMULUS_KEYS_ROOT, and so does a directory
-     * that can't be read. Without keys anywhere (a fresh installation) the default disk is used.
-     * A default disk other than local (e.g. s3) is where older versions kept keys, so it stays.
+     * A new key must never be generated next to existing ones, or old data couldn't be decrypted:
+     * keys in more than one directory, or an unreadable one, stop the app until CUMULUS_KEYS_ROOT is set.
+     * No keys (fresh install) or a non-local default disk (e.g. s3): the default disk is used.
      */
     protected static function detectDiskConfig(): array
     {
