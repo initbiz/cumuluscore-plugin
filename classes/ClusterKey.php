@@ -140,7 +140,7 @@ class ClusterKey
      */
     public static function disk(): Filesystem
     {
-        return Storage::disk(App::runningUnitTests() ? 'local' : 'cumulus');
+        return Storage::disk(App::runningUnitTests() ? 'local' : Config::get('initbiz.cumuluscore::encryption.disk_name'));
     }
 
     /**

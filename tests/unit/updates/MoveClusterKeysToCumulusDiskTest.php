@@ -7,6 +7,7 @@ namespace Initbiz\CumulusCore\Tests\Unit\Updates;
 use File;
 use Storage;
 use Illuminate\Contracts\Filesystem\Filesystem;
+use Initbiz\CumulusCore\Classes\ClusterKey;
 use Initbiz\CumulusCore\Tests\Classes\CumulusTestCase;
 use Initbiz\CumulusCore\Updates\MoveClusterKeysToCumulusDisk;
 
@@ -31,12 +32,12 @@ class MoveClusterKeysToCumulusDiskTest extends CumulusTestCase
     {
         $october3 = $this->disk('app');
         $october4 = $this->disk('app/private-old');
-        $target = $this->disk('target');
+        $target = ClusterKey::disk();
         $october3->put('cumulus/keys/first', 'abc');
         $october3->put('cumulus/keys/first-deleted-at-2024-01-01-10-00', 'old');
         $october4->put('cumulus/keys/second', 'def');
 
-        (new MoveClusterKeysToCumulusDisk())->moveKeys([$october3, $october4], $target);
+        (new MoveClusterKeysToCumulusDisk())->moveKeys([$october3, $october4]);
 
         $this->assertEquals('abc', $target->get('cumulus/keys/first'));
         $this->assertEquals('old', $target->get('cumulus/keys/first-deleted-at-2024-01-01-10-00'));
@@ -50,10 +51,10 @@ class MoveClusterKeysToCumulusDiskTest extends CumulusTestCase
     public function testKeysFileOfOldVersionsIsMoved()
     {
         $old = $this->disk('app');
-        $target = $this->disk('target');
+        $target = ClusterKey::disk();
         $old->put('cluster_keys', "first=abc\n");
 
-        (new MoveClusterKeysToCumulusDisk())->moveKeys([$old], $target);
+        (new MoveClusterKeysToCumulusDisk())->moveKeys([$old]);
 
         $this->assertEquals("first=abc\n", $target->get('cluster_keys'));
         $this->assertFalse($old->exists('cluster_keys'));
@@ -63,11 +64,11 @@ class MoveClusterKeysToCumulusDiskTest extends CumulusTestCase
     {
         $first = $this->disk('app');
         $second = $this->disk('app/private-old');
-        $target = $this->disk('target');
+        $target = ClusterKey::disk();
         $first->put('cumulus/keys/first', 'abc');
         $second->put('cumulus/keys/first', 'abc');
 
-        (new MoveClusterKeysToCumulusDisk())->moveKeys([$first, $second], $target);
+        (new MoveClusterKeysToCumulusDisk())->moveKeys([$first, $second]);
 
         $this->assertEquals('abc', $target->get('cumulus/keys/first'));
         $this->assertFalse($second->exists('cumulus/keys/first'));
@@ -78,12 +79,12 @@ class MoveClusterKeysToCumulusDiskTest extends CumulusTestCase
         // Moving either of them would make data encrypted with the other one unreadable
         $first = $this->disk('app');
         $second = $this->disk('app/private-old');
-        $target = $this->disk('target');
+        $target = ClusterKey::disk();
         $first->put('cumulus/keys/first', 'abc');
         $second->put('cumulus/keys/first', 'def');
 
         try {
-            (new MoveClusterKeysToCumulusDisk())->moveKeys([$first, $second], $target);
+            (new MoveClusterKeysToCumulusDisk())->moveKeys([$first, $second]);
             $this->fail('The migration should stop');
         } catch (\RuntimeException $e) {
             $this->assertEquals('abc', $first->get('cumulus/keys/first'));
@@ -95,19 +96,19 @@ class MoveClusterKeysToCumulusDiskTest extends CumulusTestCase
     public function testKeyAlreadyOnTargetDifferentThanOldOneStopsTheMigration()
     {
         $old = $this->disk('app');
-        $target = $this->disk('target');
+        $target = ClusterKey::disk();
         $old->put('cumulus/keys/first', 'abc');
         $target->put('cumulus/keys/first', 'def');
 
         $this->expectException(\RuntimeException::class);
-        (new MoveClusterKeysToCumulusDisk())->moveKeys([$old], $target);
+        (new MoveClusterKeysToCumulusDisk())->moveKeys([$old]);
     }
 
     public function testNothingHappensWithoutKeys()
     {
-        $target = $this->disk('target');
+        $target = ClusterKey::disk();
 
-        (new MoveClusterKeysToCumulusDisk())->moveKeys([$this->disk('app')], $target);
+        (new MoveClusterKeysToCumulusDisk())->moveKeys([$this->disk('app')]);
 
         $this->assertFalse($target->exists('cumulus/keys'));
     }

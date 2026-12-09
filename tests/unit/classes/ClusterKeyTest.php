@@ -91,7 +91,7 @@ class ClusterKeyTest extends CumulusTestCase
         $this->app['env'] = 'production';
 
         try {
-            $this->assertSame(Storage::disk('cumulus'), ClusterKey::disk());
+            $this->assertSame(Storage::disk(Config::get('initbiz.cumuluscore::encryption.disk_name')), ClusterKey::disk());
         } finally {
             $this->app['env'] = 'testing';
         }

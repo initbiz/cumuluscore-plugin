@@ -40,8 +40,9 @@ class Plugin extends PluginBase
     public function register()
     {
         // Cluster keys have their own disk, configured in the plugin config
-        if (!Config::has('filesystems.disks.cumulus')) {
-            Config::set('filesystems.disks.cumulus', Config::get('initbiz.cumuluscore::encryption.disk'));
+        $diskName = Config::get('initbiz.cumuluscore::encryption.disk_name');
+        if (!Config::has('filesystems.disks.' . $diskName)) {
+            Config::set('filesystems.disks.' . $diskName, Config::get('initbiz.cumuluscore::encryption.disk'));
         }
 
         $this->registerConsoleCommand(
