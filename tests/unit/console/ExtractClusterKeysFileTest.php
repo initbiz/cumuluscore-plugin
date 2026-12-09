@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Initbiz\CumulusCore\Tests\Models;
 
 use Config;
-use Storage;
+use Initbiz\CumulusCore\Classes\ClusterKey;
 use Initbiz\CumulusCore\Tests\Classes\CumulusTestCase;
 use Initbiz\CumulusCore\Console\ExtractClusterKeysFile;
 
@@ -23,12 +23,12 @@ class ExtractClusterKeysFileTest extends CumulusTestCase
         $content = "cluster-slug=$key1\n";
         $content .= "cluster-deleted-at-2024-12-21-12-12=$key2\n";
         $content .= "cluster-slug-1=$key3\n";
-        Storage::disk('cumulus')->put($filename, $content);
+        ClusterKey::disk()->put($filename, $content);
 
         $command = new ExtractClusterKeysFile();
         $command->handle();
 
-        $this->assertEquals(3, count(Storage::disk('cumulus')->allFiles('keys.testing')));
-        $this->assertEquals($key1, Storage::disk('cumulus')->get('keys.testing/cluster-slug'));
+        $this->assertEquals(3, count(ClusterKey::disk()->allFiles('keys.testing')));
+        $this->assertEquals($key1, ClusterKey::disk()->get('keys.testing/cluster-slug'));
     }
 }

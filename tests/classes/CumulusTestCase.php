@@ -15,7 +15,6 @@ class CumulusTestCase extends PluginTestCase
     {
         parent::setUp();
         Storage::fake('local');
-        Storage::fake('cumulus');
         // October resolves local paths of files from the config, so it has to point to the fake uploads disk
         Storage::fake('uploads');
         Config::set('filesystems.disks.uploads.root', Storage::disk('uploads')->path(''));

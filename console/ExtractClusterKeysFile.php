@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Initbiz\CumulusCore\Console;
 
 use Config;
-use Storage;
 use Illuminate\Console\Command;
 use Initbiz\CumulusCore\Classes\ClusterKey;
 use Initbiz\CumulusCore\Classes\Exceptions\CannotOverwriteKeyException;
@@ -19,7 +18,7 @@ class ExtractClusterKeysFile extends Command
     {
         $keysFile = Config::get('initbiz.cumuluscore::encryption.keys_file_path');
 
-        $content = Storage::disk('cumulus')->get($keysFile);
+        $content = ClusterKey::disk()->get($keysFile);
 
         if (empty($content)) {
             return;

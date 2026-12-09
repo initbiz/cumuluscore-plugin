@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Initbiz\CumulusCore\Console;
 
 use Config;
-use Storage;
+use Initbiz\CumulusCore\Classes\ClusterKey;
 use Illuminate\Console\Command;
 use Initbiz\CumulusCore\Models\Cluster;
 
@@ -17,12 +17,12 @@ class CleanClusterKeysFile extends Command
     public function handle()
     {
         $keysFilePath = Config::get('initbiz.cumuluscore::encryption.keys_file_path');
-        $content = Storage::disk('cumulus')->get($keysFilePath);
+        $content = ClusterKey::disk()->get($keysFilePath);
 
         $newContent = $this->cleanContent($content);
 
         $cleanKeysFilePath = $keysFilePath . '-cleaned';
-        Storage::disk('cumulus')->put($cleanKeysFilePath, $newContent);
+        ClusterKey::disk()->put($cleanKeysFilePath, $newContent);
     }
 
     public function cleanContent($content): string
