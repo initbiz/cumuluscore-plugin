@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Initbiz\CumulusCore;
 
 use Event;
+use Config;
 use Backend;
 use System\Classes\PluginBase;
 use Initbiz\CumulusCore\Classes\Helpers;
@@ -38,6 +39,12 @@ class Plugin extends PluginBase
 
     public function register()
     {
+        // Cluster keys have their own disk, configured in the plugin config
+        $diskName = Config::get('initbiz.cumuluscore::encryption.disk_name');
+        if (!Config::has('filesystems.disks.' . $diskName)) {
+            Config::set('filesystems.disks.' . $diskName, Config::get('initbiz.cumuluscore::encryption.disk'));
+        }
+
         $this->registerConsoleCommand(
             'cumulus:clean-keys-file',
             \Initbiz\CumulusCore\Console\CleanClusterKeysFile::class

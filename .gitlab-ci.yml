@@ -22,6 +22,10 @@ include:
 
     - component: $CI_SERVER_FQDN/operational/gitlab-ci-components/install-plugin-from-branch@1
 
+# Tests run from the playground project, with its phpunit.xml: keep cluster keys on the faked local disk
+variables:
+    CUMULUS_KEYS_DISK: local
+
 Tests:
     extends:
         - .rules-mr-events
