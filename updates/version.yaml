@@ -298,3 +298,6 @@
     - "Cast boolean and date columns"
 3.23.7:
     - "Fix static analysis issues, roll back registration on auto assign errors and run tests and linter for MR branches in CI"
+3.24.0:
+    - "Keep cluster keys on their own configurable disk and fix key file permissions, duplicate auto assign and activated users on RainLab.User 3"
+    - 3_24_0_move_cluster_keys_to_cumulus_disk.php

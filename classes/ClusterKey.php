@@ -9,6 +9,7 @@ use Config;
 use Storage;
 use Carbon\Carbon;
 use Illuminate\Encryption\Encrypter;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Initbiz\CumulusCore\Classes\Exceptions\CannotRestoreKeyException;
 use Initbiz\CumulusCore\Classes\Exceptions\CannotOverwriteKeyException;
 
@@ -39,10 +40,10 @@ class ClusterKey
         }
 
         $keyPath = self::keysPath($clusterSlug);
-        Storage::put($keyPath, $key);
+        self::disk()->put($keyPath, $key);
 
         try {
-            $chmodSucceeded = chmod($keyPath, 0600);
+            $chmodSucceeded = chmod(self::disk()->path($keyPath), 0600);
             if (!$chmodSucceeded) {
                 throw new \Exception("Chmod returned false - it didn't work");
             }
@@ -60,7 +61,7 @@ class ClusterKey
     public static function get(string $clusterSlug)
     {
         $keyPath = self::keysPath($clusterSlug);
-        return Storage::get($keyPath);
+        return self::disk()->get($keyPath);
     }
 
     /**
@@ -82,7 +83,7 @@ class ClusterKey
         }
 
         $withTimestamp = $clusterSlug . '-deleted-at-' . $timestamp->format('Y-m-d-H-i');
-        Storage::move(self::keysPath($clusterSlug), self::keysPath($withTimestamp));
+        self::disk()->move(self::keysPath($clusterSlug), self::keysPath($withTimestamp));
     }
 
     /**
@@ -106,7 +107,7 @@ class ClusterKey
             throw new CannotRestoreKeyException("Key name already taken when restoring key: " . $withTimestamp);
         }
 
-        Storage::move(self::keysPath($withTimestamp), self::keysPath($clusterSlug));
+        self::disk()->move(self::keysPath($withTimestamp), self::keysPath($clusterSlug));
     }
 
     /**
@@ -118,7 +119,7 @@ class ClusterKey
     public static function delete(string $clusterSlug)
     {
         $keyPath = self::keysPath($clusterSlug);
-        return Storage::delete($keyPath);
+        return self::disk()->delete($keyPath);
     }
 
     /**
@@ -133,12 +134,17 @@ class ClusterKey
     }
 
     /**
-     * Get path there keys are stored
-     *
-     * @param string $file to append to the path if provided
-     * @return string
+     * The disk with cluster keys, registered by the plugin from its config
      */
-    public static function keysPath(string $file = ''): string
+    public static function disk(): Filesystem
+    {
+        return Storage::disk(Config::get('initbiz.cumuluscore::encryption.disk_name'));
+    }
+
+    /**
+     * Name of the keys directory, relative to the disk root
+     */
+    public static function keysDirName(): string
     {
         $keysDir = Config::get('initbiz.cumuluscore::encryption.keys_dir');
 
@@ -152,6 +158,19 @@ class ClusterKey
             }
         }
 
+        return $keysDir;
+    }
+
+    /**
+     * Get path there keys are stored
+     *
+     * @param string $file to append to the path if provided
+     * @return string
+     */
+    public static function keysPath(string $file = ''): string
+    {
+        $keysDir = self::keysDirName();
+
         if (App::runningUnitTests()) {
             $keysDir .= '.testing';
         }
@@ -160,10 +179,10 @@ class ClusterKey
         // ensure that the directory is only readable and writable by the user who
         // runs the command - probably the webserver user
 
-        if (!Storage::exists($keysDir)) {
-            Storage::makeDirectory($keysDir);
+        if (!self::disk()->exists($keysDir)) {
+            self::disk()->makeDirectory($keysDir);
             try {
-                $chmodSucceeded = chmod($keysDir, 0700);
+                $chmodSucceeded = chmod(self::disk()->path($keysDir), 0700);
                 if (!$chmodSucceeded) {
                     throw new \Exception("Chmod returned false - it didn't work");
                 }

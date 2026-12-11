@@ -18,13 +18,13 @@ class ClusterKeyTest extends CumulusTestCase
         $key = '3cc99ba0f00ab45b1526bc4c469495d6db07772659f964aa2c86c858a98932fe';
         ClusterKey::put('cluster-slug', $key);
 
-        $content = Storage::get(ClusterKey::keysPath('cluster-slug'));
+        $content = ClusterKey::disk()->get(ClusterKey::keysPath('cluster-slug'));
         $this->assertEquals($content, $key);
 
         $key = '3cc99ba0f00ab45b1526bc4c469495d6db07772659f964aa2c86c858a98932fe';
         ClusterKey::put('cluster-slug-1', $key);
 
-        $content = Storage::get(ClusterKey::keysPath('cluster-slug-1'));
+        $content = ClusterKey::disk()->get(ClusterKey::keysPath('cluster-slug-1'));
         $this->assertEquals($content, $key);
 
         $this->expectException(CannotOverwriteKeyException::class);
@@ -84,6 +84,34 @@ class ClusterKeyTest extends CumulusTestCase
         ClusterKey::restore('cluster-slug', $timestamp);
 
         $this->assertEquals($key, ClusterKey::get('cluster-slug'));
+    }
+
+    public function testDiskIsTakenFromConfig()
+    {
+        Config::set('initbiz.cumuluscore::encryption.disk_name', 'uploads');
+
+        $this->assertSame(Storage::disk('uploads'), ClusterKey::disk());
+    }
+
+    public function testFakingLocalDiskRemovesKeysOfPreviousTests()
+    {
+        // phpunit.xml sets CUMULUS_KEYS_DISK=local, as test cases of projects and plugins fake only that disk
+        ClusterKey::put('cluster-slug');
+
+        Storage::fake('local');
+
+        $this->assertEmpty(ClusterKey::get('cluster-slug'));
+        ClusterKey::put('cluster-slug');
+        $this->assertNotEmpty(ClusterKey::get('cluster-slug'));
+    }
+
+    public function testKeyIsReadableOnlyByOwner()
+    {
+        $key = '3cc99ba0f00ab45b1526bc4c469495d6db07772659f964aa2c86c858a98932fe';
+        ClusterKey::put('cluster-slug', $key);
+
+        $keyPath = ClusterKey::disk()->path(ClusterKey::keysPath('cluster-slug'));
+        $this->assertEquals('0600', substr(sprintf('%o', fileperms($keyPath)), -4));
     }
 
     public function testKeysPath()
