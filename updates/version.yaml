@@ -302,4 +302,4 @@
     - "Keep cluster keys on their own configurable disk and fix key file permissions, duplicate auto assign and activated users on RainLab.User 3"
     - 3_24_0_move_cluster_keys_to_cumulus_disk.php
 3.24.1:
-    - "Extend roles form only when CumulusRoles does it"
+    - "Stop filtering role features by the cluster plan"
