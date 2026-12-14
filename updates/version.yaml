@@ -303,3 +303,5 @@
     - 3_24_0_move_cluster_keys_to_cumulus_disk.php
 3.24.1:
     - "Remove roles manage widget extender"
+3.24.2:
+    - "Allow composer/installers 2"
