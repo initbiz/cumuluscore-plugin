@@ -95,15 +95,6 @@ class Clusters extends Controller
         return $this->listRefresh();
     }
 
-    public function relationExtendManageWidget($widget, $field, $model)
-    {
-        $pluginManager = PluginManager::instance();
-        if ($pluginManager->exists("Initbiz.CumulusRoles")) {
-            $widgetExtender = new \Initbiz\CumulusRoles\Classes\WidgetExtender();
-            $widgetExtender->relationExtendManageWidget($widget, $field, $model);
-        }
-    }
-
     public function relationExtendPivotWidget($widget, $field, $model)
     {
         $pluginManager = PluginManager::instance();
